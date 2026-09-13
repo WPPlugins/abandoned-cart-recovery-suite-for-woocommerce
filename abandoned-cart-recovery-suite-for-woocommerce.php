@@ -3,9 +3,9 @@
 /**
  * Plugin Name: Abandoned Cart Recovery Suite for WooCommerce
  * Description: Recover lost WooCommerce sales with automated abandoned cart emails, one-click cart restore links, smart discount coupons, and a recovery analytics dashboard.
- * Version:     1.0.2
- * Author:      Teebro
- * Author URI:  https://www.linkedin.com/in/tazeen-ehsan-429930174/
+ * Version:     1.0.3
+ * Author:      Tazeen Ehsan
+ * Author URI:  https://tazeenehsan.github.io/
  * Text Domain: abandoned-cart-recovery-suite-for-woocommerce
  * Domain Path: /languages
  * Requires at least: 6.2
@@ -26,7 +26,7 @@ use ACRWC\Includes\Installer;
 defined('ABSPATH') || exit;
 
 // Define constants.
-define('ACRWC_VER', '1.0.2');
+define('ACRWC_VER', '1.0.3');
 define('ACRWC_URL', plugin_dir_url(__FILE__));
 define('ACRWC_PATH', plugin_dir_path(__FILE__));
 define('ACRWC_BASE', plugin_basename(__FILE__));
