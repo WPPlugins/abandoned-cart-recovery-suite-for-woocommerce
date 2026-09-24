@@ -4,7 +4,7 @@ Tags: abandoned cart, cart recovery, woocommerce, checkout, coupons
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.3
+Stable tag: 1.0.4
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -170,6 +170,9 @@ Only an email address is required. Once captured, the plugin stores the cart con
 6. The abandoned cart recovery email a shopper receives, with a one-click cart restore button.
 
 == Changelog ==
+
+= 1.0.4 =
+* Minor improvements and bug fixes.
 
 = 1.0.3 =
 * Performance Improved.
