@@ -63,7 +63,7 @@ class Menu
 	 */
 	public function render_page()
 	{
-		echo '<div id="acrwc-root" class="acrwc-wrap"></div>';
+		echo '<div id="acrwc-root" class="wrap acrwc-wrap"></div>';
 	}
 
 	/**
@@ -79,8 +79,8 @@ class Menu
 			return;
 		}
 
-		acrwc()->enqueue_script('acrwc-admin', 'admin', array('wp-element', 'wp-components', 'wp-i18n', 'wp-api-fetch'));
-		acrwc()->enqueue_style('acrwc-admin', 'admin', array('wp-components'));
+		acrwc()->enqueue_script('acrwc-admin', 'admin', array('wp-element', 'wp-i18n', 'wp-api-fetch'));
+		acrwc()->enqueue_style('acrwc-admin', 'admin');
 
 		wp_localize_script(
 			'acrwc-admin',
