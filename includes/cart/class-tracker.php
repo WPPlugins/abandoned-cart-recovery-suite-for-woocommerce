@@ -115,6 +115,11 @@ class Tracker {
 			return;
 		}
 
+		// Shoppers on the "never track" list are skipped.
+		if ( acrwc()->is_excluded( $email ) ) {
+			return;
+		}
+
 		$session_key = (string) WC()->session->get_customer_id();
 		if ( '' === $session_key ) {
 			return;
@@ -143,18 +148,40 @@ class Tracker {
 			'updated_at'    => $now,
 		);
 
-		if ( $existing_id ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			$wpdb->update( $table, $data, array( 'id' => (int) $existing_id ) );
-			return;
+		// An earlier opt-out applies to new carts too.
+		if ( acrwc()->is_unsubscribed( $email ) ) {
+			$data['unsubscribed'] = 1;
 		}
 
-		$data['session_key']    = $session_key;
-		$data['recovery_token'] = acrwc()->generate_token();
-		$data['created_at']     = $now;
+		if ( $existing_id ) {
+			// A capture without a name must not erase one already saved.
+			if ( '' === (string) $first_name ) {
+				unset( $data['first_name'] );
+			}
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		$wpdb->insert( $table, $data );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->update( $table, $data, array( 'id' => (int) $existing_id ) );
+			$cart_id = (int) $existing_id;
+		} else {
+			$data['session_key']    = $session_key;
+			$data['recovery_token'] = acrwc()->generate_token();
+			$data['created_at']     = $now;
+
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			if ( ! $wpdb->insert( $table, $data ) ) {
+				return;
+			}
+			$cart_id = (int) $wpdb->insert_id;
+		}
+
+		/**
+		 * Fires after a cart is saved.
+		 *
+		 * @since 1.1.0
+		 * @param int  $cart_id Cart record id.
+		 * @param bool $is_new  True the first time this cart is saved.
+		 */
+		do_action( 'acrwc_cart_captured', $cart_id, ! $existing_id );
 	}
 
 	/**
@@ -221,14 +248,40 @@ class Tracker {
 		$now       = acrwc()->now();
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		$wpdb->query(
+		$stale_carts = $wpdb->get_results(
 			$wpdb->prepare(
-				"UPDATE %i SET status = 'abandoned', abandoned_at = %s WHERE status = 'pending' AND email IS NOT NULL AND updated_at < %s",
+				"SELECT id, abandoned_at FROM %i WHERE status = 'pending' AND email IS NOT NULL AND updated_at < %s",
 				$table,
-				$now,
 				$cutoff
 			)
 		);
+
+		foreach ( $stale_carts as $cart ) {
+			// The status and time checks are repeated so a cart the shopper
+			// touched since the SELECT is left alone.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$flagged = $wpdb->query(
+				$wpdb->prepare(
+					"UPDATE %i SET status = 'abandoned', abandoned_at = %s WHERE id = %d AND status = 'pending' AND updated_at < %s",
+					$table,
+					$now,
+					$cart->id,
+					$cutoff
+				)
+			);
+
+			// A shopper revisiting an abandoned cart makes it pending again, so
+			// only the first abandonment is announced.
+			if ( $flagged && empty( $cart->abandoned_at ) ) {
+				/**
+				 * Fires the first time a cart is marked as abandoned.
+				 *
+				 * @since 1.1.0
+				 * @param int $cart_id Cart record id.
+				 */
+				do_action( 'acrwc_cart_abandoned', (int) $cart->id );
+			}
+		}
 
 		Scheduler::queue_emails_for_new_abandoned_carts();
 	}
@@ -255,22 +308,25 @@ class Tracker {
 		$email       = $order->get_billing_email();
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		$cart_ids = $wpdb->get_col(
+		$carts = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT id FROM %i WHERE status IN ( 'pending', 'abandoned' ) AND ( session_key = %s OR email = %s )",
+				"SELECT id, abandoned_at FROM %i WHERE status IN ( 'pending', 'abandoned' ) AND ( session_key = %s OR email = %s )",
 				$table,
 				$session_key,
 				$email
 			)
 		);
 
-		if ( empty( $cart_ids ) ) {
+		if ( empty( $carts ) ) {
 			return;
 		}
 
-		$now = acrwc()->now();
+		$now      = acrwc()->now();
+		$cart_ids = array();
 
-		foreach ( $cart_ids as $cart_id ) {
+		foreach ( $carts as $cart ) {
+			$cart_ids[] = (int) $cart->id;
+
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			$wpdb->update(
 				$table,
@@ -279,10 +335,22 @@ class Tracker {
 					'recovered_at' => $now,
 					'updated_at'   => $now,
 				),
-				array( 'id' => (int) $cart_id )
+				array( 'id' => (int) $cart->id )
 			);
 		}
 
-		Scheduler::cancel_pending_emails( array_map( 'intval', $cart_ids ) );
+		Scheduler::cancel_pending_emails( $cart_ids );
+
+		foreach ( $carts as $cart ) {
+			/**
+			 * Fires when an order closes a tracked cart.
+			 *
+			 * @since 1.1.0
+			 * @param int       $cart_id       Cart record id.
+			 * @param \WC_Order $order         The order.
+			 * @param bool      $was_abandoned False when the shopper bought before the cart was ever abandoned.
+			 */
+			do_action( 'acrwc_cart_recovered', (int) $cart->id, $order, ! empty( $cart->abandoned_at ) );
+		}
 	}
 }

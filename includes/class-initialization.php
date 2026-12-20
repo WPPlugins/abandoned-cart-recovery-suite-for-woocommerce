@@ -12,6 +12,7 @@ use ACRWC\Includes\Admin\Menu;
 use ACRWC\Includes\Cart\Recovery;
 use ACRWC\Includes\Cart\Tracker;
 use ACRWC\Includes\Cron\Cleanup;
+use ACRWC\Includes\Email\Admin_Notifications;
 use ACRWC\Includes\Email\Scheduler;
 use ACRWC\Includes\Restapi\RequestApi;
 
@@ -45,6 +46,7 @@ class Initialization {
 		new Tracker();
 		new Recovery();
 		new Scheduler();
+		new Admin_Notifications();
 		new Cleanup();
 		new RequestApi();
 

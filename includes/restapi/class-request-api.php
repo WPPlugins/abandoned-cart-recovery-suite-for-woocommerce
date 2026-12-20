@@ -151,14 +151,15 @@ class RequestApi {
 		$carts_table  = acrwc()->carts_table();
 		$emails_table = acrwc()->emails_table();
 
+		// A purchase only counts as a recovery if the cart had been abandoned.
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$cart_stats = $wpdb->get_row(
 			$wpdb->prepare(
 				"SELECT
 					COUNT( CASE WHEN status = 'abandoned' THEN 1 END ) AS total_abandoned,
-					COUNT( CASE WHEN status = 'recovered' THEN 1 END ) AS total_recovered,
+					COUNT( CASE WHEN status = 'recovered' AND abandoned_at IS NOT NULL THEN 1 END ) AS total_recovered,
 					COALESCE( SUM( CASE WHEN status = 'abandoned' THEN cart_total END ), 0 ) AS lost_revenue,
-					COALESCE( SUM( CASE WHEN status = 'recovered' THEN cart_total END ), 0 ) AS recovered_revenue
+					COALESCE( SUM( CASE WHEN status = 'recovered' AND abandoned_at IS NOT NULL THEN cart_total END ), 0 ) AS recovered_revenue
 				FROM %i",
 				$carts_table
 			),

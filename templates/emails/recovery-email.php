@@ -10,7 +10,8 @@
  * @var string $first_name      Customer first name (may be empty).
  * @var array  $items           Saved cart items (WooCommerce session format).
  * @var string $cart_total      Formatted cart total (HTML).
- * @var int    $step            Email sequence step (1-3).
+ * @var int    $step            Email sequence step.
+ * @var string $custom_message  Replaces the built-in intro text when not empty.
  * @var string $coupon_code     Coupon code or empty string.
  * @var string $recovery_url    One-click cart restore URL.
  * @var string $unsubscribe_url Unsubscribe URL.
@@ -35,7 +36,9 @@ do_action( 'woocommerce_email_header', __( 'Your cart is waiting!', 'abandoned-c
 	?>
 </p>
 
-<?php if ( 1 === $step ) : ?>
+<?php if ( ! empty( $custom_message ) ) : ?>
+	<?php echo wp_kses_post( wpautop( esc_html( $custom_message ) ) ); ?>
+<?php elseif ( 1 === $step ) : ?>
 	<p><?php esc_html_e( 'It looks like you left some items in your cart. No worries — we saved everything for you!', 'abandoned-cart-recovery-suite-for-woocommerce' ); ?></p>
 <?php elseif ( 2 === $step ) : ?>
 	<p><?php esc_html_e( 'Still thinking it over? We would hate for you to miss out on your items.', 'abandoned-cart-recovery-suite-for-woocommerce' ); ?></p>

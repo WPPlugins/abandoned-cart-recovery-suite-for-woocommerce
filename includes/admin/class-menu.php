@@ -90,8 +90,29 @@ class Menu
 				'nonce'   => wp_create_nonce('wp_rest'),
 				'logoUrl' => esc_url(ACRWC_URL . 'assets/img/logo.svg'),
 				'version' => ACRWC_VER,
+					'roles'   => $this->get_roles(),
 			)
 		);
+	}
+
+	/**
+	 * User roles for the "never track" setting.
+	 *
+	 * @since 1.2.0
+	 * @return array<int,array{value:string,label:string}>
+	 */
+	private function get_roles()
+	{
+		$roles = array();
+
+		foreach (wp_roles()->get_names() as $key => $name) {
+			$roles[] = array(
+				'value' => $key,
+				'label' => translate_user_role($name),
+			);
+		}
+
+		return $roles;
 	}
 
 	/**

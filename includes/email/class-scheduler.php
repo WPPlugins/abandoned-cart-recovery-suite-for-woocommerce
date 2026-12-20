@@ -171,11 +171,48 @@ class Scheduler {
 		$step        = (int) $row->step;
 		$coupon_code = '';
 
-		if ( ! empty( $settings['coupon_enabled'] ) && $step === (int) $settings['coupon_step'] ) {
-			$coupon_code = $this->generate_coupon( $row );
+		// A step added by an add-on that is no longer active has no content to send.
+		if ( ! array_key_exists( $step, self::get_steps() ) ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->update( $emails_table, array( 'status' => 'cancelled' ), array( 'id' => (int) $row->email_id ) );
+			return;
+		}
+
+		/**
+		 * Filters whether a due reminder is sent. Return false to skip it; a
+		 * skipped reminder is marked cancelled and is not retried.
+		 *
+		 * @since 1.2.0
+		 * @param bool   $send Whether to send. Default true.
+		 * @param int    $step Sequence step.
+		 * @param object $row  Joined email + cart record.
+		 */
+		$skip = acrwc()->is_excluded( $row->email ) || ! apply_filters( 'acrwc_should_send_reminder', true, $step, $row );
+		if ( $skip ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->update( $emails_table, array( 'status' => 'cancelled' ), array( 'id' => (int) $row->email_id ) );
+			return;
+		}
+
+		$coupon_config = $this->get_coupon_config( $step, $row );
+		if ( $coupon_config ) {
+			$coupon_code = 'existing' === $coupon_config['source']
+				? $this->resolve_existing_coupon( $coupon_config['code'] )
+				: $this->generate_coupon( $row, $coupon_config );
 		}
 
 		$subject = isset( $settings[ 'email' . $step . '_subject' ] ) ? $settings[ 'email' . $step . '_subject' ] : __( 'Your cart is waiting!', 'abandoned-cart-recovery-suite-for-woocommerce' );
+
+		/**
+		 * Filters the subject of a reminder email.
+		 *
+		 * @since 1.1.0
+		 * @param string $subject Subject line.
+		 * @param int    $step    Sequence step.
+		 * @param object $row     Joined email + cart record.
+		 */
+		$subject = (string) apply_filters( 'acrwc_email_subject', $subject, $step, $row );
+		$subject = Merge_Tags::replace( $subject, $this->merge_values( $row, $coupon_code ) );
 		$body    = $this->render_email_body( $row, $step, $coupon_code );
 
 		$mailer = WC()->mailer();
@@ -183,7 +220,7 @@ class Scheduler {
 			$row->email,
 			$subject,
 			$body,
-			array( 'Content-Type: text/html; charset=UTF-8' ),
+			$this->get_headers( $step, $row ),
 			array()
 		);
 
@@ -204,13 +241,26 @@ class Scheduler {
 	 *
 	 * @since 1.0.0
 	 * @param object $row         Joined email + cart record.
-	 * @param int    $step        Sequence step (1-3).
+	 * @param int    $step        Sequence step.
 	 * @param string $coupon_code Coupon code or empty string.
 	 * @return string
 	 */
 	private function render_email_body( $row, $step, $coupon_code ) {
 		$items = json_decode( (string) $row->cart_contents, true );
 		$items = is_array( $items ) ? $items : array();
+
+		/**
+		 * Filters the intro message of a reminder email. An empty string
+		 * keeps the template's built-in text.
+		 *
+		 * @since 1.1.0
+		 * @param string $message Plain-text message.
+		 * @param int    $step    Sequence step.
+		 * @param object $row     Joined email + cart record.
+		 */
+		$saved_message  = (string) acrwc()->get_setting( 'email' . $step . '_message', '' );
+		$custom_message = (string) apply_filters( 'acrwc_email_message', $saved_message, $step, $row );
+		$custom_message = Merge_Tags::replace( $custom_message, $this->merge_values( $row, $coupon_code ) );
 
 		ob_start();
 		wc_get_template(
@@ -220,6 +270,7 @@ class Scheduler {
 				'items'           => $items,
 				'cart_total'      => wc_price( (float) $row->cart_total, array( 'currency' => $row->currency ) ),
 				'step'            => $step,
+				'custom_message'  => $custom_message,
 				'coupon_code'     => $coupon_code,
 				'recovery_url'    => self::build_action_url( 'recover', $row->recovery_token, (int) $row->email_id ),
 				'unsubscribe_url' => self::build_action_url( 'unsubscribe', $row->recovery_token ),
@@ -255,26 +306,139 @@ class Scheduler {
 	}
 
 	/**
+	 * What coupon, if any, goes in the email for a step.
+	 *
+	 * @since 1.2.0
+	 * @param int    $step Sequence step.
+	 * @param object $row  Joined email + cart record.
+	 * @return array|false Coupon settings (source, code, type, amount, expiry_days), or false for no coupon.
+	 */
+	private function get_coupon_config( $step, $row ) {
+		$settings = acrwc()->get_settings();
+		$config   = false;
+
+		if ( ! empty( $settings['coupon_enabled'] ) && $step === (int) $settings['coupon_step'] ) {
+			$config = array(
+				'source'      => 'existing' === $settings['coupon_source'] ? 'existing' : 'generate',
+				'code'        => (string) $settings['coupon_existing_code'],
+				'type'        => $settings['coupon_type'],
+				'amount'      => (float) $settings['coupon_amount'],
+				'expiry_days' => (int) $settings['coupon_expiry_days'],
+			);
+		}
+
+		/**
+		 * Filters the coupon for a step. Return false for no coupon, or an array
+		 * with source ("generate" or "existing"), code, type ("percent" or
+		 * "fixed_cart"), amount and expiry_days.
+		 *
+		 * @since 1.2.0
+		 * @param array|false $config Coupon settings, or false for no coupon.
+		 * @param int         $step   Sequence step.
+		 * @param object      $row    Joined email + cart record.
+		 */
+		$config = apply_filters( 'acrwc_coupon_config', $config, $step, $row );
+
+		if ( ! is_array( $config ) ) {
+			return false;
+		}
+
+		return wp_parse_args(
+			$config,
+			array(
+				'source'      => 'generate',
+				'code'        => '',
+				'type'        => 'percent',
+				'amount'      => 10,
+				'expiry_days' => 3,
+			)
+		);
+	}
+
+	/**
+	 * Use a coupon the store owner already made, if it still works.
+	 *
+	 * @since 1.2.0
+	 * @param string $code Coupon code.
+	 * @return string The code, or an empty string when it does not exist or has expired.
+	 */
+	private function resolve_existing_coupon( $code ) {
+		$code = wc_format_coupon_code( $code );
+
+		if ( '' === $code || ! wc_get_coupon_id_by_code( $code ) ) {
+			return '';
+		}
+
+		$expires = ( new \WC_Coupon( $code ) )->get_date_expires();
+
+		return ( $expires && $expires->getTimestamp() < time() ) ? '' : $code;
+	}
+
+	/**
+	 * Values for the merge tags of one email.
+	 *
+	 * @since 1.2.0
+	 * @param object $row         Joined email + cart record.
+	 * @param string $coupon_code Coupon code or empty string.
+	 * @return array<string,string>
+	 */
+	private function merge_values( $row, $coupon_code ) {
+		$total = html_entity_decode( wp_strip_all_tags( wc_price( (float) $row->cart_total, array( 'currency' => $row->currency ) ) ), ENT_QUOTES, 'UTF-8' );
+
+		return array(
+			'{first_name}'  => $row->first_name ? $row->first_name : __( 'there', 'abandoned-cart-recovery-suite-for-woocommerce' ),
+			'{cart_total}'  => $total,
+			'{store_name}'  => wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ),
+			'{coupon_code}' => $coupon_code,
+			'{site_url}'    => home_url( '/' ),
+		);
+	}
+
+	/**
+	 * Mail headers for a reminder.
+	 *
+	 * @since 1.2.0
+	 * @param int    $step Sequence step.
+	 * @param object $row  Joined email + cart record.
+	 * @return string[]
+	 */
+	private function get_headers( $step, $row ) {
+		$headers = array( 'Content-Type: text/html; charset=UTF-8' );
+
+		/**
+		 * Filters the mail headers of a reminder, for example to add a Bcc.
+		 *
+		 * @since 1.2.0
+		 * @param string[] $headers Header lines.
+		 * @param int      $step    Sequence step.
+		 * @param object   $row     Joined email + cart record.
+		 */
+		$filtered = apply_filters( 'acrwc_email_headers', $headers, $step, $row );
+
+		return is_array( $filtered ) && $filtered ? $filtered : $headers;
+	}
+
+	/**
 	 * Create a single-use WooCommerce coupon restricted to the recipient.
 	 *
 	 * @since 1.0.0
-	 * @param object $row Cart record.
+	 * @param object $row    Cart record.
+	 * @param array  $config Coupon settings from get_coupon_config().
 	 * @return string The coupon code, or empty string on failure.
 	 */
-	private function generate_coupon( $row ) {
-		$settings = acrwc()->get_settings();
-		$code     = strtoupper( 'REVIVE-' . wp_generate_password( 8, false, false ) );
+	private function generate_coupon( $row, $config ) {
+		$code = strtoupper( 'REVIVE-' . wp_generate_password( 8, false, false ) );
 
 		try {
 			$coupon = new \WC_Coupon();
 			$coupon->set_code( $code );
-			$coupon->set_discount_type( 'fixed_cart' === $settings['coupon_type'] ? 'fixed_cart' : 'percent' );
-			$coupon->set_amount( (float) $settings['coupon_amount'] );
+			$coupon->set_discount_type( 'fixed_cart' === $config['type'] ? 'fixed_cart' : 'percent' );
+			$coupon->set_amount( (float) $config['amount'] );
 			$coupon->set_usage_limit( 1 );
 			$coupon->set_individual_use( true );
 			$coupon->set_email_restrictions( array( $row->email ) );
 
-			$expiry_days = max( 1, (int) $settings['coupon_expiry_days'] );
+			$expiry_days = max( 1, (int) $config['expiry_days'] );
 			$coupon->set_date_expires( time() + ( $expiry_days * DAY_IN_SECONDS ) );
 
 			$coupon->update_meta_data( '_acrwc_cart_id', (int) $row->id );
@@ -333,6 +497,13 @@ class Scheduler {
 			);
 		}
 
-		return $steps;
+		/**
+		 * Filters the reminder sequence, keyed by step number (1-255).
+		 * Each entry is array( 'enabled' => bool, 'delay' => minutes ).
+		 *
+		 * @since 1.1.0
+		 * @param array $steps Sequence steps.
+		 */
+		return apply_filters( 'acrwc_sequence_steps', $steps );
 	}
 }

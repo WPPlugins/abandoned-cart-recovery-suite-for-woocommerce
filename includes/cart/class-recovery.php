@@ -155,6 +155,7 @@ class Recovery {
 
 		// Unsubscribe every record with this email address, not just this cart.
 		if ( ! empty( $cart_row->email ) ) {
+			acrwc()->add_unsubscribed( $cart_row->email );
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			$wpdb->update( $table, array( 'unsubscribed' => 1 ), array( 'email' => $cart_row->email ) );
 		} else {

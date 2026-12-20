@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv3.
 msgid ""
 msgstr ""
-"Project-Id-Version: Abandoned Cart Recovery Suite for WooCommerce 1.0.5\n"
+"Project-Id-Version: Abandoned Cart Recovery Suite for WooCommerce 1.2.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/abandoned-cart-recovery-suite-for-woocommerce\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-09T18:04:02+00:00\n"
+"POT-Creation-Date: 2026-12-20T18:28:54+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.8.1\n"
 "X-Domain: abandoned-cart-recovery-suite-for-woocommerce\n"
@@ -31,11 +31,11 @@ msgstr ""
 msgid "https://tazeenehsan.github.io/"
 msgstr ""
 
-#: abandoned-cart-recovery-suite-for-woocommerce.php:94
+#: abandoned-cart-recovery-suite-for-woocommerce.php:96
 msgid "Every 15 Minutes (Abandoned Cart Recovery)"
 msgstr ""
 
-#: abandoned-cart-recovery-suite-for-woocommerce.php:148
+#: abandoned-cart-recovery-suite-for-woocommerce.php:150
 msgid "Abandoned Cart Recovery Suite for WooCommerce requires WooCommerce to be installed and activated."
 msgstr ""
 
@@ -43,7 +43,7 @@ msgstr ""
 msgid "Cart Recovery"
 msgstr ""
 
-#: includes/admin/class-menu.php:109
+#: includes/admin/class-menu.php:130
 msgid "Dashboard"
 msgstr ""
 
@@ -51,7 +51,7 @@ msgstr ""
 msgid "Welcome back! Your cart has been restored."
 msgstr ""
 
-#: includes/cart/class-recovery.php:168
+#: includes/cart/class-recovery.php:169
 msgid "You have been unsubscribed from cart reminder emails."
 msgstr ""
 
@@ -67,28 +67,86 @@ msgstr ""
 msgid "Email me about my order and cart reminders."
 msgstr ""
 
-#: includes/common/class-functions.php:66
+#: includes/common/class-functions.php:68
 msgid "You left something behind!"
 msgstr ""
 
-#: includes/common/class-functions.php:69
+#: includes/common/class-functions.php:72
 msgid "Still thinking it over? Here is a little gift"
 msgstr ""
 
-#: includes/common/class-functions.php:72
+#: includes/common/class-functions.php:76
 msgid "Last chance — your cart is about to expire"
 msgstr ""
 
-#: includes/email/class-scheduler.php:178
-#: templates/emails/recovery-email.php:28
+#. translators: %s: store name
+#: includes/email/class-admin-notifications.php:48
+msgid "[%s] A cart was abandoned"
+msgstr ""
+
+#: includes/email/class-admin-notifications.php:50
+msgid "A shopper left without buying."
+msgstr ""
+
+#. translators: %s: store name
+#: includes/email/class-admin-notifications.php:73
+msgid "[%s] An abandoned cart was recovered"
+msgstr ""
+
+#: includes/email/class-admin-notifications.php:75
+msgid "A shopper came back and bought."
+msgstr ""
+
+#. translators: %s: shopper email
+#: includes/email/class-admin-notifications.php:104
+msgid "Email: %s"
+msgstr ""
+
+#. translators: %s: formatted cart total
+#: includes/email/class-admin-notifications.php:106
+#: templates/emails/recovery-email.php:81
+msgid "Cart total: %s"
+msgstr ""
+
+#: includes/email/class-admin-notifications.php:108
+msgid "Dashboard:"
+msgstr ""
+
+#: includes/email/class-merge-tags.php:29
+msgid "Customer first name"
+msgstr ""
+
+#: includes/email/class-merge-tags.php:30
+msgid "Cart total"
+msgstr ""
+
+#: includes/email/class-merge-tags.php:31
+msgid "Store name"
+msgstr ""
+
+#: includes/email/class-merge-tags.php:32
+msgid "Coupon code (empty if the email has none)"
+msgstr ""
+
+#: includes/email/class-merge-tags.php:33
+msgid "Store address"
+msgstr ""
+
+#: includes/email/class-scheduler.php:204
+#: templates/emails/recovery-email.php:29
 msgid "Your cart is waiting!"
 msgstr ""
 
-#: includes/email/class-scheduler.php:301
+#: includes/email/class-scheduler.php:389
+#: templates/emails/recovery-email.php:26
+msgid "there"
+msgstr ""
+
+#: includes/email/class-scheduler.php:465
 msgid "Alex"
 msgstr ""
 
-#: includes/email/class-scheduler.php:312
+#: includes/email/class-scheduler.php:476
 msgid "Test"
 msgstr ""
 
@@ -96,68 +154,59 @@ msgstr ""
 msgid "Sorry, you are not allowed to do that."
 msgstr ""
 
-#: includes/restapi/class-request-api.php:285
+#: includes/restapi/class-request-api.php:286
 msgid "Cart record not found."
 msgstr ""
 
-#: includes/restapi/class-request-api.php:339
+#: includes/restapi/class-request-api.php:340
 msgid "Please provide a valid email address."
 msgstr ""
 
-#: includes/restapi/class-request-api.php:346
+#: includes/restapi/class-request-api.php:347
 msgid "The test email could not be sent. Check your site email configuration."
 msgstr ""
 
-#: templates/emails/recovery-email.php:25
-msgid "there"
-msgstr ""
-
 #. translators: %s: customer first name
-#: templates/emails/recovery-email.php:34
+#: templates/emails/recovery-email.php:35
 msgid "Hi %s,"
 msgstr ""
 
-#: templates/emails/recovery-email.php:39
+#: templates/emails/recovery-email.php:42
 msgid "It looks like you left some items in your cart. No worries — we saved everything for you!"
 msgstr ""
 
-#: templates/emails/recovery-email.php:41
+#: templates/emails/recovery-email.php:44
 msgid "Still thinking it over? We would hate for you to miss out on your items."
 msgstr ""
 
-#: templates/emails/recovery-email.php:43
+#: templates/emails/recovery-email.php:46
 msgid "This is your last chance! Your saved cart is about to expire."
 msgstr ""
 
-#: templates/emails/recovery-email.php:50
+#: templates/emails/recovery-email.php:53
 msgid "Product"
 msgstr ""
 
-#: templates/emails/recovery-email.php:51
+#: templates/emails/recovery-email.php:54
 msgid "Quantity"
 msgstr ""
 
-#. translators: %s: formatted cart total
-#: templates/emails/recovery-email.php:78
-msgid "Cart total: %s"
-msgstr ""
-
-#: templates/emails/recovery-email.php:84
+#: templates/emails/recovery-email.php:87
 msgid "Your exclusive discount code:"
 msgstr ""
 
-#: templates/emails/recovery-email.php:86
+#: templates/emails/recovery-email.php:89
 msgid "Applied automatically when you use the button below."
 msgstr ""
 
-#: templates/emails/recovery-email.php:93
+#: templates/emails/recovery-email.php:96
 msgid "Restore My Cart"
 msgstr ""
 
-#: templates/emails/recovery-email.php:98
+#: templates/emails/recovery-email.php:101
 msgid "You are receiving this reminder because you started an order in our store."
 msgstr ""
 
-#: templates/emails/recovery-email.php:99
+#: templates/emails/recovery-email.php:102
 msgid "Unsubscribe from cart reminders"
 msgstr ""

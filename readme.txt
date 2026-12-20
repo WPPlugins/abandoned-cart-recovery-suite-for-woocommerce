@@ -4,7 +4,7 @@ Tags: abandoned cart, cart recovery, woocommerce, cart abandonment, abandoned ca
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.5
+Stable tag: 1.2.0
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -31,9 +31,10 @@ WooCommerce does not recover abandoned carts on its own. This plugin fills that 
 
 * Automatic abandoned cart capture for guest and logged-in shoppers
 * Works with both the classic WooCommerce checkout and the Checkout Block
-* Three-step abandoned cart email sequence with your own delay and subject line for each step
+* Three-step abandoned cart email sequence with your own delay, subject line and message text for each step
+* Merge tags in the subject and message: first name, cart total, store name, coupon code and store address
 * One-click cart restore links (products, variations and quantities)
-* Optional auto-generated discount coupon: percentage or fixed cart amount, single-use, restricted to the recipient's email, with a configurable expiry
+* Optional auto-generated discount coupon: percentage or fixed cart amount, single-use, restricted to the recipient's email, with a configurable expiry, or send a coupon you already made in WooCommerce
 * Email open and link click tracking
 * Unsubscribe link in every recovery email
 * Recovery dashboard: abandoned and recovered carts, recovery rate, recovered revenue, revenue at risk, and emails sent, pending, opened and clicked
@@ -41,6 +42,8 @@ WooCommerce does not recover abandoned carts on its own. This plugin fills that 
 * Send-yourself test email to preview the recovery email
 * Built-in setup guide with a checklist based on your current settings
 * Optional consent checkbox before tracking guests (classic checkout)
+* Never track chosen email addresses, domains or user roles, such as your own team
+* Optional email to you when a cart is abandoned or recovered
 * Automatic cleanup of old cart records after a retention period you choose
 * Customizable email template, overridable from your theme
 * Compatible with WooCommerce High-Performance Order Storage (HPOS)
@@ -52,7 +55,21 @@ WooCommerce does not recover abandoned carts on its own. This plugin fills that 
 * **Your data stays with you.** Cart and email records are stored in your own WordPress database, and the plugin does not send customer data to any third-party service.
 * **Built for WooCommerce.** It hooks into the cart and checkout process in the background and does not alter your theme or checkout design.
 * **Lightweight.** The small tracking script loads only on cart and checkout pages, and email sending runs in scheduled background tasks.
-* **Everything described here is included for free** — the full email sequence, coupons and the analytics dashboard.
+* **Everything described above is included in this free plugin** — the full email sequence, coupons and the analytics dashboard. The Pro add-on is optional.
+
+= Need More? Try Pro =
+
+This free plugin is complete on its own. For stores that want more, the separate **Abandoned Cart Recovery Suite Pro** add-on adds:
+
+* An exit-intent popup that asks guests for their email address before they leave
+* Up to five extra follow-up emails (eight in total)
+* Webhooks for Zapier, Make and other tools
+* CSV export of tracked carts
+* Sending rules by cart total, product or category
+* A different coupon in each email
+* Reports for each email and for the most abandoned products
+
+[See Pro features and pricing](https://cart-recovery-pro.pages.dev/)
 
 = Who Is It For? =
 
@@ -162,6 +179,10 @@ Yes. The plugin uses WP-Cron to flag abandoned carts and send the scheduled emai
 
 Many cart recovery tools are hosted services with a monthly fee that process your customer data on their servers. This plugin runs on your own WordPress site using WP-Cron and your own mailer, so there is no subscription and no external account.
 
+= Is there a Pro version? =
+
+Yes. Pro is a separate paid add-on that needs this free plugin. It adds an exit-intent popup, up to five extra follow-up emails, sending rules, a coupon for each email, email and product reports, webhooks and CSV export. Nothing that is in the free plugin has been moved to Pro. [See what Pro adds](https://cart-recovery-pro.pages.dev/).
+
 = Will it work with my theme or page builder? =
 
 The plugin does not modify your theme or checkout design. It hooks into WooCommerce's cart and checkout process, so it should work with any properly coded WooCommerce theme or page builder.
@@ -188,6 +209,21 @@ An email address is required to send a recovery email. The plugin also stores th
 6. The abandoned cart recovery email a shopper receives, with a one-click cart restore button.
 
 == Changelog ==
+
+= 1.2.0 =
+* New: Write your own message for each reminder email in Settings. Leave it empty to keep the built-in text.
+* New: Merge tags in the subject and message: {first_name}, {cart_total}, {store_name}, {coupon_code} and {site_url}.
+* New: Send a coupon you already created in WooCommerce instead of a new one for each shopper.
+* New: Choose email addresses, domains and user roles that are never tracked and never get reminders.
+* New: Optional email to you when a cart is abandoned or recovered. Off by default.
+* Developer: New hooks acrwc_should_send_reminder, acrwc_coupon_config and acrwc_email_headers.
+* Nothing changes for existing sites until you use the new options: your settings, emails and coupons work as before.
+
+= 1.1.0 =
+* Fix: Purchases by shoppers who never abandoned their cart are no longer counted as recovered carts or recovered revenue. Your dashboard figures may be lower after updating, because they now include real recoveries only.
+* Fix: An unsubscribed email address stays unsubscribed for later carts, including after old cart records are cleaned up.
+* Fix: A saved first name is no longer erased when the cart is saved again without one.
+* Developer: Added action and filter hooks for cart capture, abandonment, recovery and the reminder email sequence, so add-ons can extend the plugin.
 
 = 1.0.5 =
 * Improvement: Redesigned admin dashboard with one consistent design system across Overview, Abandoned Carts, Settings and Guide.
@@ -219,6 +255,12 @@ An email address is required to send a recovery email. The plugin also stores th
 * Consent mode, data retention cleanup, and clean uninstall.
 
 == Upgrade Notice ==
+
+= 1.2.0 =
+Adds editable emails, merge tags, existing coupons, exclusions and optional admin alerts. Recovery totals may drop after updating, because only real recoveries are now counted. Your settings and emails are unchanged. Recommended for all users.
+
+= 1.1.0 =
+Fixes inflated recovered-revenue figures and makes unsubscribes permanent. Recovery totals may drop after updating. Recommended for all users.
 
 = 1.0.5 =
 Redesigned admin dashboard with grouped Settings. Your saved settings are unchanged. Recommended for all users.
